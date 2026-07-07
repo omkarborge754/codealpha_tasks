@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aperture — Photo Gallery</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Fraunces:ital,opsz,wght@0,9..144,500;1,9..144,500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#16171b;
+    --paper:#fafaf9;
+    --card:#ffffff;
+    --muted:#6b6d76;
+    --line:rgba(22,23,27,0.08);
+    --accent:#3d5afe;
+    --accent-soft:#eef1ff;
+    --sans:'Manrope', system-ui, sans-serif;
+    --serif:'Fraunces', 'Georgia', serif;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:var(--sans);
+    padding:56px 24px 90px;
+  }
+
+  .masthead{
+    max-width:1180px;
+    margin:0 auto 40px;
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-end;
+    flex-wrap:wrap;
+    gap:12px;
+  }
+  .masthead h1{
+    font-family:var(--serif);
+    font-style:italic;
+    font-weight:500;
+    font-size:clamp(30px,5vw,48px);
+    margin:0;
+    letter-spacing:-0.5px;
+  }
+  .masthead .roll{
+    font-size:13px;
+    font-weight:600;
+    color:var(--muted);
+  }
+
+  .filters{
+    max-width:1180px;
+    margin:0 auto 36px;
+    display:flex;
+    gap:8px;
+    flex-wrap:wrap;
+  }
+  .filter-btn{
+    background:var(--card);
+    color:var(--muted);
+    border:1px solid var(--line);
+    padding:9px 18px;
+    border-radius:999px;
+    font-family:var(--sans);
+    font-weight:600;
+    font-size:13px;
+    cursor:pointer;
+    transition:background 0.25s ease, color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+  }
+  .filter-btn:hover{
+    border-color:var(--accent);
+    color:var(--accent);
+  }
+  .filter-btn.active{
+    background:var(--accent);
+    border-color:var(--accent);
+    color:#fff;
+    box-shadow:0 8px 20px -8px rgba(61,90,254,0.5);
+  }
+
+  .gallery{
+    max-width:1180px;
+    margin:0 auto;
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(260px,1fr));
+    gap:26px;
+  }
+
+  .frame{
+    position:relative;
+    cursor:pointer;
+    background:var(--card);
+    border-radius:18px;
+    overflow:hidden;
+    opacity:0;
+    transform:translateY(14px);
+    animation:rise 0.5s ease forwards;
+    box-shadow:0 1px 2px rgba(22,23,27,0.04), 0 12px 28px -14px rgba(22,23,27,0.12);
+    transition:box-shadow 0.3s ease, transform 0.3s ease;
+  }
+  .frame:hover{
+    transform:translateY(-4px);
+    box-shadow:0 20px 40px -14px rgba(22,23,27,0.22);
+  }
+  @keyframes rise{
+    to{opacity:1; transform:translateY(0);}
+  }
+  .frame.hide{
+    display:none;
+  }
+
+  .frame .pic-wrap{
+    aspect-ratio:4/5;
+    overflow:hidden;
+  }
+  .frame img{
+    width:100%;
+    height:100%;
+    object-fit:cover;
+    display:block;
+    transform:scale(1.02);
+    transition:transform 0.6s cubic-bezier(0.2,0.7,0.2,1);
+  }
+  .frame:hover img{
+    transform:scale(1.08);
+  }
+
+  .frame .caption{
+    padding:16px 16px 18px;
+  }
+  .caption .cat{
+    font-size:11px;
+    font-weight:700;
+    letter-spacing:1.2px;
+    text-transform:uppercase;
+    color:var(--accent);
+    display:block;
+    margin-bottom:4px;
+  }
+  .caption .title{
+    font-family:var(--serif);
+    font-size:17px;
+    color:var(--ink);
+    margin:0;
+  }
+
+  /* Lightbox */
+  .lightbox{
+    position:fixed;
+    inset:0;
+    background:rgba(22,23,27,0.92);
+    backdrop-filter:blur(6px);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    opacity:0;
+    pointer-events:none;
+    transition:opacity 0.3s ease;
+    z-index:100;
+  }
+  .lightbox.open{
+    opacity:1;
+    pointer-events:auto;
+  }
+  .lightbox-inner{
+    max-width:min(90vw,900px);
+    width:100%;
+    text-align:center;
+    padding:0 20px;
+  }
+  .lightbox-frame{
+    border-radius:16px;
+    background:#000;
+    max-height:72vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    overflow:hidden;
+  }
+  .lightbox-frame img{
+    max-width:100%;
+    max-height:72vh;
+    object-fit:contain;
+    opacity:0;
+    transform:scale(0.98);
+    transition:opacity 0.35s ease, transform 0.35s ease;
+  }
+  .lightbox-frame img.show{
+    opacity:1;
+    transform:scale(1);
+  }
+  .lightbox-meta{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    margin-top:16px;
+    color:rgba(255,255,255,0.6);
+    font-size:13px;
+  }
+  .lightbox-meta .title{
+    font-family:var(--serif);
+    font-size:19px;
+    color:#fff;
+  }
+
+  .lb-close{
+    position:absolute;
+    top:22px;
+    right:28px;
+    background:rgba(255,255,255,0.08);
+    border:1px solid rgba(255,255,255,0.15);
+    border-radius:50%;
+    color:#fff;
+    width:40px;
+    height:40px;
+    font-size:18px;
+    cursor:pointer;
+    transition:background 0.2s ease;
+  }
+  .lb-close:hover{ background:rgba(255,255,255,0.18); }
+
+  .lb-nav{
+    position:absolute;
+    top:50%;
+    transform:translateY(-50%);
+    background:rgba(255,255,255,0.08);
+    border:1px solid rgba(255,255,255,0.15);
+    border-radius:50%;
+    color:#fff;
+    width:48px;
+    height:48px;
+    font-size:20px;
+    cursor:pointer;
+    transition:background 0.2s ease;
+  }
+  .lb-nav:hover{ background:rgba(255,255,255,0.18); }
+  .lb-prev{ left:18px; }
+  .lb-next{ right:18px; }
+
+  @media (max-width:640px){
+    body{ padding:40px 14px 60px; }
+    .lb-nav{ width:40px; height:40px; font-size:16px; }
+    .lb-prev{ left:6px; }
+    .lb-next{ right:6px; }
+    .lb-close{ top:12px; right:12px; }
+    .gallery{ grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:16px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="masthead">
+  <h1>Aperture</h1>
+  <span class="roll">24 frames · Mixed collection</span>
+</div>
+
+<div class="filters" id="filters"></div>
+
+<div class="gallery" id="gallery"></div>
+
+<div class="lightbox" id="lightbox">
+  <button class="lb-close" id="lbClose" aria-label="Close">&times;</button>
+  <button class="lb-nav lb-prev" id="lbPrev" aria-label="Previous">&#8592;</button>
+  <button class="lb-nav lb-next" id="lbNext" aria-label="Next">&#8594;</button>
+  <div class="lightbox-inner">
+    <div class="lightbox-frame">
+      <img id="lbImg" src="" alt="">
+    </div>
+    <div class="lightbox-meta">
+      <span class="title" id="lbTitle"></span>
+      <span id="lbCount"></span>
+    </div>
+  </div>
+</div>
+
+<script>
+const photos = [
+  { id:1,  category:'Landscape',    title:'Salt Flat at Dawn',       seed:'landscape-1' },
+  { id:2,  category:'Street',       title:'Crosswalk, 7AM',          seed:'street-1' },
+  { id:3,  category:'Portrait',     title:'Window Light',            seed:'portrait-1' },
+  { id:4,  category:'Architecture', title:'Concrete Stairwell',      seed:'arch-1' },
+  { id:5,  category:'Landscape',    title:'Pine Ridge',              seed:'landscape-2' },
+  { id:6,  category:'Street',       title:'Newsstand, Corner of 5th',seed:'street-2' },
+  { id:7,  category:'Portrait',     title:'Threadbare Coat',         seed:'portrait-2' },
+  { id:8,  category:'Architecture', title:'Glass Atrium',            seed:'arch-2' },
+  { id:9,  category:'Landscape',    title:'Low Tide',                seed:'landscape-3' },
+  { id:10, category:'Street',       title:'Rain on Asphalt',         seed:'street-3' },
+  { id:11, category:'Portrait',     title:'Backlit Profile',         seed:'portrait-3' },
+  { id:12, category:'Architecture', title:'Spiral Stair',            seed:'arch-3' },
+  { id:13, category:'Landscape',    title:'Fog Over the Valley',     seed:'landscape-4' },
+  { id:14, category:'Street',       title:'Bicycle Repair Shop',     seed:'street-4' },
+  { id:15, category:'Portrait',     title:'Quiet Hands',             seed:'portrait-4' },
+  { id:16, category:'Architecture', title:'Brutalist Facade',        seed:'arch-4' },
+];
+
+const categories = ['All', ...new Set(photos.map(p => p.category))];
+let activeCategory = 'All';
+let currentIndex = 0;
+
+function imgUrl(seed, w, h){
+  return `https://picsum.photos/seed/${seed}/${w}/${h}`;
+}
+
+function visiblePhotos(){
+  return activeCategory === 'All' ? photos : photos.filter(p => p.category === activeCategory);
+}
+
+function renderFilters(){
+  const wrap = document.getElementById('filters');
+  wrap.innerHTML = categories.map(c =>
+    `<button class="filter-btn ${c === activeCategory ? 'active' : ''}" data-cat="${c}">${c}</button>`
+  ).join('');
+  wrap.querySelectorAll('.filter-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      activeCategory = btn.dataset.cat;
+      renderFilters();
+      renderGallery();
+    });
+  });
+}
+
+function renderGallery(){
+  const grid = document.getElementById('gallery');
+  const list = visiblePhotos();
+  grid.innerHTML = list.map((p, i) => `
+    <figure class="frame" data-index="${i}" style="animation-delay:${i * 0.04}s">
+      <div class="pic-wrap">
+        <img src="${imgUrl(p.seed, 480, 600)}" alt="${p.title}" loading="lazy">
+      </div>
+      <figcaption class="caption">
+        <span class="cat">${p.category}</span>
+        <p class="title">${p.title}</p>
+      </figcaption>
+    </figure>
+  `).join('');
+
+  grid.querySelectorAll('.frame').forEach(el => {
+    el.addEventListener('click', () => openLightbox(parseInt(el.dataset.index, 10)));
+  });
+}
+
+const lightbox = document.getElementById('lightbox');
+const lbImg = document.getElementById('lbImg');
+const lbTitle = document.getElementById('lbTitle');
+const lbCount = document.getElementById('lbCount');
+
+function openLightbox(index){
+  currentIndex = index;
+  showLightboxImage();
+  lightbox.classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeLightbox(){
+  lightbox.classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+function showLightboxImage(){
+  const list = visiblePhotos();
+  const p = list[currentIndex];
+  lbImg.classList.remove('show');
+  const next = new Image();
+  next.src = imgUrl(p.seed, 1200, 900);
+  next.onload = () => {
+    lbImg.src = next.src;
+    lbImg.alt = p.title;
+    requestAnimationFrame(() => lbImg.classList.add('show'));
+  };
+  lbTitle.textContent = `${p.title} — ${p.category}`;
+  lbCount.textContent = `${currentIndex + 1} / ${list.length}`;
+}
+
+function showPrev(){
+  const list = visiblePhotos();
+  currentIndex = (currentIndex - 1 + list.length) % list.length;
+  showLightboxImage();
+}
+function showNext(){
+  const list = visiblePhotos();
+  currentIndex = (currentIndex + 1) % list.length;
+  showLightboxImage();
+}
+
+document.getElementById('lbClose').addEventListener('click', closeLightbox);
+document.getElementById('lbPrev').addEventListener('click', showPrev);
+document.getElementById('lbNext').addEventListener('click', showNext);
+lightbox.addEventListener('click', (e) => { if (e.target === lightbox) closeLightbox(); });
+
+document.addEventListener('keydown', (e) => {
+  if (!lightbox.classList.contains('open')) return;
+  if (e.key === 'Escape') closeLightbox();
+  if (e.key === 'ArrowLeft') showPrev();
+  if (e.key === 'ArrowRight') showNext();
+});
+
+renderFilters();
+renderGallery();
+</script>
+
+</body>
+</html>
